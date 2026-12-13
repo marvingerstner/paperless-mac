@@ -1,11 +1,12 @@
 import Foundation
 import Security
 
-/// Stores the API token in the macOS keychain, keyed by server address.
+/// Stores secrets in the macOS keychain: the API token (keyed by server address) and the app lock.
 enum Keychain {
-    private static let service = "de.marvin-gerstner.paperless-mac.token"
+    static let tokenService = "de.marvin-gerstner.paperless-mac.token"
+    static let lockService = "de.marvin-gerstner.paperless-mac.lock"
 
-    private static func query(_ account: String) -> [String: Any] {
+    private static func query(_ account: String, service: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -13,16 +14,17 @@ enum Keychain {
         ]
     }
 
-    static func save(_ value: String, account: String) {
-        delete(account: account)
-        var q = query(account)
+    static func save(_ value: String, account: String, service: String = tokenService,
+                     label: String = "Paperless API-Token") {
+        delete(account: account, service: service)
+        var q = query(account, service: service)
         q[kSecValueData as String] = Data(value.utf8)
-        q[kSecAttrLabel as String] = "Paperless API-Token"
+        q[kSecAttrLabel as String] = label
         SecItemAdd(q as CFDictionary, nil)
     }
 
-    static func load(account: String) -> String? {
-        var q = query(account)
+    static func load(account: String, service: String = tokenService) -> String? {
+        var q = query(account, service: service)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: AnyObject?
@@ -32,7 +34,7 @@ enum Keychain {
         return String(data: data, encoding: .utf8)
     }
 
-    static func delete(account: String) {
-        SecItemDelete(query(account) as CFDictionary)
+    static func delete(account: String, service: String = tokenService) {
+        SecItemDelete(query(account, service: service) as CFDictionary)
     }
 }

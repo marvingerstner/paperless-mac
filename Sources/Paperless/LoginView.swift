@@ -22,6 +22,9 @@ struct LoginView: View {
     @State private var token = ""
     @State private var isWorking = false
     @State private var error: String?
+    @State private var lockKind: AppLock.Kind?
+    @State private var lockCode = ""
+    @State private var lockRepeated = ""
 
     @State private var localizer = Localizer.shared
 
@@ -47,18 +50,31 @@ struct LoginView: View {
             }
 
             Form {
-                TextField("Server", text: $server, prompt: Text("https://paperless.example.com"))
-                    .textContentType(.URL)
-                Picker(L("Anmeldung", "Sign in with"), selection: $method) {
-                    ForEach(Method.allCases) { Text($0.label).tag($0) }
+                Section {
+                    TextField("Server", text: $server, prompt: Text("https://paperless.example.com"))
+                        .textContentType(.URL)
+                    Picker(L("Anmeldung", "Sign in with"), selection: $method) {
+                        ForEach(Method.allCases) { Text($0.label).tag($0) }
+                    }
+                    if method == .password {
+                        TextField(L("Benutzername", "Username"), text: $username)
+                            .textContentType(.username)
+                        SecureField(L("Passwort", "Password"), text: $password)
+                            .textContentType(.password)
+                    } else {
+                        SecureField(L("API-Token", "API token"), text: $token)
+                    }
                 }
-                if method == .password {
-                    TextField(L("Benutzername", "Username"), text: $username)
-                        .textContentType(.username)
-                    SecureField(L("Passwort", "Password"), text: $password)
-                        .textContentType(.password)
-                } else {
-                    SecureField(L("API-Token", "API token"), text: $token)
+                if !app.lock.isEnabled {
+                    Section {
+                        LockSetupFields(kind: $lockKind, code: $lockCode, repeated: $lockRepeated)
+                    } footer: {
+                        let footer = LockSetupFields.footer(kind: lockKind, code: lockCode, repeated: lockRepeated)
+                        Text(footer.text)
+                            .foregroundStyle(footer.isError ? .red : .secondary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
             }
             .formStyle(.grouped)
@@ -92,6 +108,9 @@ struct LoginView: View {
 
     private var canConnect: Bool {
         guard !server.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        if !app.lock.isEnabled, LockSetupFields.problem(kind: lockKind, code: lockCode, repeated: lockRepeated) != nil {
+            return false
+        }
         return method == .password ? !username.isEmpty && !password.isEmpty : !token.isEmpty
     }
 
@@ -111,6 +130,10 @@ struct LoginView: View {
                     : token.trimmingCharacters(in: .whitespacesAndNewlines)
                 try await PaperlessAPI(baseURL: base, token: t).verify()
                 password = ""
+                if !app.lock.isEnabled, let lockKind {
+                    app.lock.enable(kind: lockKind, code: lockCode)
+                }
+                lockCode = ""; lockRepeated = ""
                 app.login(server: base, token: t)
             } catch {
                 self.error = error.localizedDescription

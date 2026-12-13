@@ -32,6 +32,7 @@ Apple silicon and Intel Macs with **macOS 15 Sequoia or newer**.
 - [Searching](#searching)
 - [Viewing documents](#viewing-documents)
 - [Adding documents](#adding-documents)
+- [App lock](#app-lock)
 - [Language](#language)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Building it yourself](#building-it-yourself)
@@ -54,6 +55,7 @@ Apple silicon and Intel Macs with **macOS 15 Sequoia or newer**.
 | **Open, save, share** | Open in your default app, *Save as …*, open in the Paperless web interface, or copy a link. |
 | **Add documents** | With `⌘O`, by dropping files on the window or the Dock icon, or with *Open With → Paperless* in Finder. Title, correspondent, document type and tags are optional. |
 | **Processing status** | Follows each upload until Paperless has finished processing it, then links to the new document. |
+| **App lock** | Optionally ask for a PIN or password every time the app starts. `⌘L` locks it right away. |
 | **Global hotkey** | `⌃⌥P` brings the app to the front from anywhere, with the cursor already in the search field. |
 | **English and German** | Choose on the sign-in screen or in the settings. The window switches immediately. |
 | **Light and dark** | Follows the system appearance. |
@@ -141,6 +143,28 @@ The app accepts every file type your Paperless server accepts. It registers
 itself for PDF, images, plain text, Word, OpenDocument text and e-mail files,
 so they show up under *Open With* in Finder.
 
+## App lock
+
+You can protect the app with a **PIN** (4 to 12 digits) or a **password**
+(at least 6 characters). Paperless then asks for it every time it starts and
+shows nothing until you enter it.
+
+- Set it up right away on the sign-in screen under *App lock*, or leave it on
+  *None*.
+- Later you find it in *Settings → App Lock*: set it up, change it or turn it
+  off. Changing and turning off need the current PIN or password.
+- `⌘L` (*Paperless → Lock Paperless*) locks the app at any time.
+- After five wrong entries you have to wait 30 seconds, and the wait doubles
+  with each further mistake, up to 15 minutes.
+- Forgot it? Click *Forgot your PIN?* on the lock screen. This removes the lock
+  and signs you out, so nobody can get past the lock this way. Then sign in
+  again.
+
+Only a salted hash of the PIN or password is stored (PBKDF2-SHA256, in the
+macOS keychain). The lock keeps other people who use your Mac out of the app.
+It is not a replacement for a macOS login password: someone who is signed in to
+your macOS user account can still reach the keychain.
+
 ## Language
 
 The interface is available in **English** and **German**. On first launch the
@@ -170,7 +194,8 @@ panels follow after a restart, which the settings offer with one click.
 | `esc` | Back to the search field |
 | `⌘O` | Add documents |
 | `⌘R` | Reload |
-| `⌘,` | Settings: language, server, sign out, default search mode, hotkey |
+| `⌘L` | Lock the app (when an app lock is set up) |
+| `⌘,` | Settings: language, server, sign out, app lock, default search mode, hotkey |
 
 The interface follows the system's light or dark appearance:
 
@@ -219,6 +244,8 @@ open --env PAPERLESS_URL=https://paperless.example.com \
   telemetry and no update check.
 - The API token is stored in the **macOS keychain**. Your password is never
   stored.
+- The optional app lock stores only a salted hash of your PIN or password, also
+  in the keychain.
 - Previews and thumbnails are cached in memory and in the app's own cache
   folder. Files you open are placed in a temporary folder.
 - Use `https://` for any server outside your home network. With `http://`
@@ -254,7 +281,8 @@ Sources/Paperless/
     Models.swift                  API models and search query building
     SearchModel.swift             Debounced search with paging
     UploadSession.swift           Upload and processing status
-    Keychain.swift                Token storage
+    Keychain.swift                Token and app lock storage
+    AppLock.swift                 PIN or password lock, hashing, retry delay
     Localization.swift            English and German texts, language switching
     Support.swift                 Thumbnail cache and global hotkey
     ContentView.swift             Three-column main window
@@ -262,7 +290,8 @@ Sources/Paperless/
     DocumentListView.swift        Result list with snippets and tags
     DocumentDetailView.swift      Preview, text and details tabs
     UploadView.swift              Upload dialog
-    LoginView.swift               Sign-in
+    LoginView.swift               Sign-in, with optional app lock
+    LockView.swift                Lock screen and app lock setup
     SettingsView.swift            Settings window
 ```
 

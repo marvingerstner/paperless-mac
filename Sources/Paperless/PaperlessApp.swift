@@ -28,7 +28,7 @@ struct PaperlessApp: App {
             CommandGroup(replacing: .newItem) {
                 Button(L("Dokumente hinzufügen …", "Add Documents …")) { app.showImporter = true }
                     .keyboardShortcut("o")
-                    .disabled(app.api == nil)
+                    .disabled(app.api == nil || app.lock.isLocked)
             }
             CommandGroup(after: .textEditing) {
                 Button(L("Suchen", "Search")) { app.searchFocusRequest += 1 }
@@ -37,7 +37,12 @@ struct PaperlessApp: App {
             CommandGroup(after: .toolbar) {
                 Button(L("Aktualisieren", "Reload")) { Task { await app.reloadAll() } }
                     .keyboardShortcut("r")
-                    .disabled(app.api == nil)
+                    .disabled(app.api == nil || app.lock.isLocked)
+            }
+            CommandGroup(before: .systemServices) {
+                Button(L("Paperless sperren", "Lock Paperless")) { app.lock.lock() }
+                    .keyboardShortcut("l")
+                    .disabled(!app.lock.isEnabled || app.lock.isLocked)
             }
         }
 
@@ -57,7 +62,9 @@ struct RootView: View {
     var body: some View {
         @Bindable var app = app
         Group {
-            if app.api == nil {
+            if app.lock.isLocked {
+                LockView()
+            } else if app.api == nil {
                 LoginView()
             } else {
                 ContentView()

@@ -19,6 +19,10 @@ final class AppState {
     private(set) var documentTypeNames: [Int: String] = [:]
 
     let search = SearchModel()
+    let lock = AppLock()
+
+    /// Files opened while the app was locked; offered for upload right after unlocking.
+    private var pendingUploads: [URL] = []
 
     var showImporter = false
     var uploadSession: UploadSession?
@@ -58,6 +62,19 @@ final class AppState {
         serverURL = base
         api = PaperlessAPI(baseURL: base, token: token)
         Task { await reloadAll() }
+    }
+
+    /// For a forgotten PIN or password: removes the lock and signs out, so the token is gone too.
+    func resetLockAndSignOut() {
+        logout()
+        pendingUploads = []
+        lock.disable()
+    }
+
+    func unlocked() {
+        let files = pendingUploads
+        pendingUploads = []
+        if !files.isEmpty { queueUploads(files) }
     }
 
     func logout() {
@@ -102,6 +119,10 @@ final class AppState {
             return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && !isDir.boolValue
         }
         guard !files.isEmpty, api != nil else { return }
+        if lock.isLocked {
+            pendingUploads += files
+            return
+        }
         if let session = uploadSession, !session.isRunning, !session.isFinished {
             session.add(files)
         } else {
