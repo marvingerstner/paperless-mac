@@ -10,15 +10,15 @@ struct SidebarView: View {
     var body: some View {
         @Bindable var search = search
         List(selection: $search.filter) {
-            Section("Bibliothek") {
-                Label("Alle Dokumente", systemImage: "doc.on.doc")
+            Section(L("Bibliothek", "Library")) {
+                Label(L("Alle Dokumente", "All Documents"), systemImage: "doc.on.doc")
                     .tag(SidebarItem.all)
-                Label("Posteingang", systemImage: "tray")
+                Label(L("Posteingang", "Inbox"), systemImage: "tray")
                     .tag(SidebarItem.inbox)
             }
 
             if !app.correspondents.isEmpty {
-                Section("Korrespondenten", isExpanded: $showCorrespondents) {
+                Section(L("Korrespondenten", "Correspondents"), isExpanded: $showCorrespondents) {
                     ForEach(app.correspondents) { c in
                         row(c.name, systemImage: "person", count: c.documentCount)
                             .tag(SidebarItem.correspondent(c.id))
@@ -27,7 +27,7 @@ struct SidebarView: View {
             }
 
             if !app.documentTypes.isEmpty {
-                Section("Dokumenttypen", isExpanded: $showTypes) {
+                Section(L("Dokumenttypen", "Document Types"), isExpanded: $showTypes) {
                     ForEach(app.documentTypes) { t in
                         row(t.name, systemImage: "doc.text", count: t.documentCount)
                             .tag(SidebarItem.documentType(t.id))
@@ -36,7 +36,7 @@ struct SidebarView: View {
             }
 
             if !app.tags.isEmpty {
-                Section("Tags", isExpanded: $showTags) {
+                Section(L("Tags", "Tags"), isExpanded: $showTags) {
                     ForEach(app.tags) { tag in
                         Label {
                             Text(tag.name)

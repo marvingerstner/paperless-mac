@@ -12,10 +12,10 @@ final class UploadSession: Identifiable {
 
         var label: String {
             switch self {
-            case .waiting: "Bereit"
-            case .uploading: "Wird hochgeladen …"
-            case .processing: "Wird von Paperless verarbeitet …"
-            case .done: "Fertig"
+            case .waiting: L("Bereit", "Ready")
+            case .uploading: L("Wird hochgeladen …", "Uploading …")
+            case .processing: L("Wird von Paperless verarbeitet …", "Being processed by Paperless …")
+            case .done: L("Fertig", "Done")
             case .failed(let msg): msg
             }
         }
@@ -89,13 +89,13 @@ final class UploadSession: Identifiable {
                     onDocumentAdded()
                     return
                 case "FAILURE", "REVOKED":
-                    items[index].status = .failed(task.result ?? "Verarbeitung fehlgeschlagen")
+                    items[index].status = .failed(task.result ?? L("Verarbeitung fehlgeschlagen", "Processing failed"))
                     return
                 default:
                     continue
                 }
             }
-            items[index].status = .failed("Zeitüberschreitung – Paperless verarbeitet die Datei evtl. noch.")
+            items[index].status = .failed(L("Zeitüberschreitung – Paperless verarbeitet die Datei evtl. noch.", "Timed out. Paperless may still be processing the file."))
         } catch {
             items[index].status = .failed(error.localizedDescription)
         }

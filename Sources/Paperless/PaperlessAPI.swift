@@ -9,10 +9,10 @@ enum APIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: "Die Server-Adresse ist ungültig."
-        case .unauthorized: "Zugriff verweigert – bitte Zugangsdaten bzw. API-Token prüfen."
-        case .http(let code, let body): "Serverfehler \(code)" + (body.isEmpty ? "" : ": \(body)")
-        case .invalidResponse: "Unerwartete Antwort vom Server."
+        case .invalidURL: L("Die Server-Adresse ist ungültig.", "The server address is not valid.")
+        case .unauthorized: L("Zugriff verweigert – bitte Zugangsdaten bzw. API-Token prüfen.", "Access denied. Please check your credentials or API token.")
+        case .http(let code, let body): L("Serverfehler \(code)", "Server error \(code)") + (body.isEmpty ? "" : ": \(body)")
+        case .invalidResponse: L("Unerwartete Antwort vom Server.", "Unexpected response from the server.")
         }
     }
 }
@@ -162,7 +162,7 @@ struct PaperlessAPI: Sendable, Equatable {
         let (data, http) = try await send(r)
         let disposition = http.value(forHTTPHeaderField: "Content-Disposition") ?? ""
         let ext = http.mimeType.flatMap { UTType(mimeType: $0)?.preferredFilenameExtension } ?? "pdf"
-        return (data, Self.filename(fromDisposition: disposition) ?? "Dokument-\(id).\(ext)")
+        return (data, Self.filename(fromDisposition: disposition) ?? L("Dokument-\(id).\(ext)", "Document-\(id).\(ext)"))
     }
 
     static func filename(fromDisposition header: String) -> String? {

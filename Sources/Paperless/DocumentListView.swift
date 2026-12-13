@@ -28,12 +28,12 @@ struct DocumentListView: View {
         .onExitCommand(perform: onExit)
         .contextMenu(forSelectionType: Int.self) { ids in
             if let doc = document(ids) {
-                Button("Öffnen") { app.open(doc) }
-                Button("Original öffnen") { app.open(doc, original: true) }
+                Button(L("Öffnen", "Open")) { app.open(doc) }
+                Button(L("Original öffnen", "Open Original")) { app.open(doc, original: true) }
                 Divider()
-                Button("Sichern unter …") { app.saveAs(doc) }
-                Button("Im Browser öffnen") { app.openInBrowser(doc) }
-                Button("Link kopieren") { app.copyLink(doc) }
+                Button(L("Sichern unter …", "Save As …")) { app.saveAs(doc) }
+                Button(L("Im Browser öffnen", "Open in Browser")) { app.openInBrowser(doc) }
+                Button(L("Link kopieren", "Copy Link")) { app.copyLink(doc) }
             }
         } primaryAction: { ids in
             if let doc = document(ids) { app.open(doc) }
@@ -53,13 +53,14 @@ struct DocumentListView: View {
         @Bindable var search = search
         return VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Picker("Suchmodus", selection: $search.mode) {
+                Picker(L("Suchmodus", "Search mode"), selection: $search.mode) {
                     ForEach(SearchMode.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
-                .help("Volltext nutzt den Paperless-Suchindex (Wörter, Phrasen, tag:…). „Titel & Inhalt“ sucht nach Teilwörtern.")
+                .help(L("Volltext nutzt den Paperless-Suchindex (Wörter, Phrasen, tag:…). „Titel & Inhalt“ sucht nach Teilwörtern.",
+                         "Full text uses the Paperless search index (words, phrases, tag:…). “Title & content” matches parts of words."))
 
                 Spacer()
 
@@ -72,7 +73,7 @@ struct DocumentListView: View {
                     .monospacedDigit()
 
                 Menu {
-                    Picker("Sortierung", selection: $search.sort) {
+                    Picker(L("Sortierung", "Sort order"), selection: $search.sort) {
                         ForEach(SortOrder.allCases) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.inline)
@@ -82,7 +83,7 @@ struct DocumentListView: View {
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("Sortierung")
+                .help(L("Sortierung", "Sort order"))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -93,24 +94,28 @@ struct DocumentListView: View {
 
     private var countLabel: String {
         guard search.hasLoaded else { return "" }
-        return search.totalCount == 1 ? "1 Dokument" : "\(search.totalCount.formatted()) Dokumente"
+        let n = search.totalCount.formatted(.number.locale(Localizer.shared.language.locale))
+        return search.totalCount == 1 ? L("1 Dokument", "1 document") : L("\(n) Dokumente", "\(n) documents")
     }
 
     @ViewBuilder
     private var emptyState: some View {
         if let error = search.error, search.documents.isEmpty {
             ContentUnavailableView {
-                Label("Suche fehlgeschlagen", systemImage: "exclamationmark.triangle")
+                Label(L("Suche fehlgeschlagen", "Search failed"), systemImage: "exclamationmark.triangle")
             } description: {
                 Text(error)
             } actions: {
-                Button("Erneut versuchen") { search.refresh() }
+                Button(L("Erneut versuchen", "Try Again")) { search.refresh() }
             }
         } else if search.documents.isEmpty && search.hasLoaded && !search.isLoading {
             if search.query.trimmedText.isEmpty {
-                ContentUnavailableView("Keine Dokumente", systemImage: "doc", description: Text("In dieser Ansicht gibt es noch keine Dokumente."))
+                ContentUnavailableView(L("Keine Dokumente", "No Documents"), systemImage: "doc",
+                                       description: Text(L("In dieser Ansicht gibt es noch keine Dokumente.", "There are no documents in this view yet.")))
             } else {
-                ContentUnavailableView.search(text: search.query.trimmedText)
+                ContentUnavailableView(L("Keine Ergebnisse für „\(search.query.trimmedText)“", "No Results for “\(search.query.trimmedText)”"),
+                                       systemImage: "magnifyingglass",
+                                       description: Text(L("Überprüfe die Schreibweise oder starte eine neue Suche.", "Check the spelling or try a new search.")))
             }
         } else if !search.hasLoaded {
             ProgressView()

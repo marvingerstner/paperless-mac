@@ -15,10 +15,17 @@ struct DocumentDetailView: View {
     }
 
     enum Tab: String, CaseIterable, Identifiable {
-        case preview = "Vorschau"
-        case text = "Text"
-        case info = "Details"
+        case preview
+        case text
+        case info
         var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .preview: L("Vorschau", "Preview")
+            case .text: L("Text", "Text")
+            case .info: L("Details", "Details")
+            }
+        }
     }
 
     @State private var preview: Preview = .loading
@@ -41,17 +48,17 @@ struct DocumentDetailView: View {
         .toolbar {
             ToolbarItemGroup {
                 Button { app.open(doc) } label: {
-                    Label("Öffnen", systemImage: "arrow.up.forward.app")
+                    Label(L("Öffnen", "Open"), systemImage: "arrow.up.forward.app")
                 }
-                .help("Im Standardprogramm öffnen")
+                .help(L("Im Standardprogramm öffnen", "Open in default app"))
                 Button { app.saveAs(doc) } label: {
-                    Label("Sichern", systemImage: "square.and.arrow.down")
+                    Label(L("Sichern", "Save"), systemImage: "square.and.arrow.down")
                 }
-                .help("Sichern unter …")
+                .help(L("Sichern unter …", "Save as …"))
                 Button { app.openInBrowser(doc) } label: {
-                    Label("Im Browser", systemImage: "safari")
+                    Label(L("Im Browser", "In Browser"), systemImage: "safari")
                 }
-                .help("In der Paperless-Weboberfläche öffnen")
+                .help(L("In der Paperless-Weboberfläche öffnen", "Open in the Paperless web interface"))
             }
         }
         .task { await load() }
@@ -67,8 +74,8 @@ struct DocumentDetailView: View {
                     .textSelection(.enabled)
                     .lineLimit(2)
                 Spacer()
-                Picker("Ansicht", selection: $tab) {
-                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L("Ansicht", "View"), selection: $tab) {
+                    ForEach(Tab.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -82,7 +89,7 @@ struct DocumentDetailView: View {
                     Label(type, systemImage: "doc.text")
                 }
                 if let date = doc.createdDate {
-                    Label(date.formatted(date: .long, time: .omitted), systemImage: "calendar")
+                    Label(longDate(date), systemImage: "calendar")
                 }
                 if let asn = doc.archiveSerialNumber {
                     Label("ASN \(asn)", systemImage: "number")
@@ -109,7 +116,7 @@ struct DocumentDetailView: View {
     private var previewContent: some View {
         switch preview {
         case .loading:
-            ProgressView("Vorschau wird geladen …")
+            ProgressView(L("Vorschau wird geladen …", "Loading preview …"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .pdf(let pdf):
             PDFKitView(document: pdf, highlightTerms: DocumentQuery.highlightTerms(search.text))
@@ -122,26 +129,26 @@ struct DocumentDetailView: View {
             }
         case .unsupported:
             ContentUnavailableView {
-                Label("Keine Vorschau verfügbar", systemImage: "eye.slash")
+                Label(L("Keine Vorschau verfügbar", "No Preview Available"), systemImage: "eye.slash")
             } description: {
-                Text("Dieser Dateityp kann nicht direkt angezeigt werden.")
+                Text(L("Dieser Dateityp kann nicht direkt angezeigt werden.", "This file type cannot be shown here."))
             } actions: {
-                Button("Im Standardprogramm öffnen") { app.open(doc) }
+                Button(L("Im Standardprogramm öffnen", "Open in Default App")) { app.open(doc) }
             }
         case .failed(let msg):
             ContentUnavailableView {
-                Label("Vorschau fehlgeschlagen", systemImage: "exclamationmark.triangle")
+                Label(L("Vorschau fehlgeschlagen", "Preview Failed"), systemImage: "exclamationmark.triangle")
             } description: {
                 Text(msg)
             } actions: {
-                Button("Erneut versuchen") { Task { await load() } }
+                Button(L("Erneut versuchen", "Try Again")) { Task { await load() } }
             }
         }
     }
 
     private var textContent: some View {
         ScrollView {
-            Text(doc.content?.isEmpty == false ? doc.content! : "Kein erkannter Text vorhanden.")
+            Text(doc.content?.isEmpty == false ? doc.content! : L("Kein erkannter Text vorhanden.", "No recognized text available."))
                 .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -151,17 +158,17 @@ struct DocumentDetailView: View {
 
     private var infoContent: some View {
         Form {
-            LabeledContent("Titel", value: doc.title)
-            LabeledContent("Korrespondent", value: app.correspondentName(doc.correspondent) ?? "–")
-            LabeledContent("Dokumenttyp", value: app.documentTypeName(doc.documentType) ?? "–")
-            LabeledContent("Ausgestellt", value: doc.createdDate?.formatted(date: .long, time: .omitted) ?? "–")
-            LabeledContent("Hinzugefügt", value: doc.addedDate?.formatted(date: .long, time: .omitted) ?? "–")
-            LabeledContent("Archivnummer (ASN)", value: doc.archiveSerialNumber.map(String.init) ?? "–")
-            LabeledContent("Seiten", value: doc.pageCount.map(String.init) ?? "–")
-            LabeledContent("Originaldatei", value: doc.originalFileName ?? "–")
-            LabeledContent("Dateityp", value: doc.mimeType ?? "–")
-            LabeledContent("Dokument-ID", value: String(doc.id))
-            LabeledContent("Tags", value: app.tagList(for: doc).map(\.name).joined(separator: ", ").ifEmpty("–"))
+            LabeledContent(L("Titel", "Title"), value: doc.title)
+            LabeledContent(L("Korrespondent", "Correspondent"), value: app.correspondentName(doc.correspondent) ?? "–")
+            LabeledContent(L("Dokumenttyp", "Document type"), value: app.documentTypeName(doc.documentType) ?? "–")
+            LabeledContent(L("Ausgestellt", "Created"), value: doc.createdDate.map(longDate) ?? "–")
+            LabeledContent(L("Hinzugefügt", "Added"), value: doc.addedDate.map(longDate) ?? "–")
+            LabeledContent(L("Archivnummer (ASN)", "Archive serial number (ASN)"), value: doc.archiveSerialNumber.map(String.init) ?? "–")
+            LabeledContent(L("Seiten", "Pages"), value: doc.pageCount.map(String.init) ?? "–")
+            LabeledContent(L("Originaldatei", "Original file"), value: doc.originalFileName ?? "–")
+            LabeledContent(L("Dateityp", "File type"), value: doc.mimeType ?? "–")
+            LabeledContent(L("Dokument-ID", "Document ID"), value: String(doc.id))
+            LabeledContent(L("Tags", "Tags"), value: app.tagList(for: doc).map(\.name).joined(separator: ", ").ifEmpty("–"))
         }
         .formStyle(.grouped)
         .textSelection(.enabled)
@@ -189,6 +196,10 @@ struct DocumentDetailView: View {
         }
         if let f = await full { fullDocument = f }
     }
+}
+
+private func longDate(_ date: Date) -> String {
+    date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Localizer.shared.language.locale))
 }
 
 private extension String {

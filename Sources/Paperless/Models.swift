@@ -163,8 +163,8 @@ enum SearchMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .fullText: "Volltext"
-        case .titleContent: "Titel & Inhalt"
+        case .fullText: L("Volltext", "Full text")
+        case .titleContent: L("Titel & Inhalt", "Title & content")
         }
     }
 }
@@ -179,11 +179,11 @@ enum SortOrder: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .relevance: "Relevanz"
-        case .createdDesc: "Ausgestellt (neueste zuerst)"
-        case .createdAsc: "Ausgestellt (älteste zuerst)"
-        case .addedDesc: "Hinzugefügt (neueste zuerst)"
-        case .title: "Titel"
+        case .relevance: L("Relevanz", "Relevance")
+        case .createdDesc: L("Ausgestellt (neueste zuerst)", "Created (newest first)")
+        case .createdAsc: L("Ausgestellt (älteste zuerst)", "Created (oldest first)")
+        case .addedDesc: L("Hinzugefügt (neueste zuerst)", "Added (newest first)")
+        case .title: L("Titel", "Title")
         }
     }
 

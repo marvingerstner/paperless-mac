@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Files dropped on the Dock icon or opened via "Öffnen mit → Paperless" are offered for upload.
+/// Files dropped on the Dock icon or opened via "Open With → Paperless" are offered for upload.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         MainActor.assumeIsolated {
@@ -14,26 +14,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct PaperlessApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app = AppState.shared
+    @State private var localizer = Localizer.shared
 
     var body: some Scene {
         Window("Paperless", id: "main") {
             RootView()
                 .environment(app)
                 .environment(app.search)
+                .environment(\.locale, localizer.language.locale)
         }
         .defaultSize(width: 1280, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Dokumente hinzufügen …") { app.showImporter = true }
+                Button(L("Dokumente hinzufügen …", "Add Documents …")) { app.showImporter = true }
                     .keyboardShortcut("o")
                     .disabled(app.api == nil)
             }
             CommandGroup(after: .textEditing) {
-                Button("Suchen") { app.searchFocusRequest += 1 }
+                Button(L("Suchen", "Search")) { app.searchFocusRequest += 1 }
                     .keyboardShortcut("f")
             }
             CommandGroup(after: .toolbar) {
-                Button("Aktualisieren") { Task { await app.reloadAll() } }
+                Button(L("Aktualisieren", "Reload")) { Task { await app.reloadAll() } }
                     .keyboardShortcut("r")
                     .disabled(app.api == nil)
             }
@@ -43,6 +45,7 @@ struct PaperlessApp: App {
             SettingsView()
                 .environment(app)
                 .environment(app.search)
+                .environment(\.locale, localizer.language.locale)
         }
     }
 }
@@ -61,7 +64,7 @@ struct RootView: View {
             }
         }
         .onAppear { app.openMainWindow = { openWindow(id: "main") } }
-        .alert("Fehler", isPresented: Binding(
+        .alert(L("Fehler", "Error"), isPresented: Binding(
             get: { app.errorMessage != nil },
             set: { if !$0 { app.errorMessage = nil } }
         )) {

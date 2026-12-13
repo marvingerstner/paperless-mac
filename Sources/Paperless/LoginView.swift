@@ -4,9 +4,15 @@ struct LoginView: View {
     @Environment(AppState.self) private var app
 
     enum Method: String, CaseIterable, Identifiable {
-        case password = "Benutzername & Passwort"
-        case token = "API-Token"
+        case password
+        case token
         var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .password: L("Benutzername & Passwort", "Username & password")
+            case .token: L("API-Token", "API token")
+            }
+        }
     }
 
     @State private var server = ""
@@ -17,31 +23,42 @@ struct LoginView: View {
     @State private var isWorking = false
     @State private var error: String?
 
+    @State private var localizer = Localizer.shared
+
     var body: some View {
         VStack(spacing: 22) {
+            Picker(L("Sprache", "Language"), selection: $localizer.language) {
+                ForEach(AppLanguage.allCases) { Text($0.displayName).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .help(L("Sprache der Oberfläche – später auch in den Einstellungen änderbar",
+                    "Interface language, can be changed later in the settings"))
+
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 96, height: 96)
             VStack(spacing: 4) {
-                Text("Mit Paperless verbinden")
+                Text(L("Mit Paperless verbinden", "Connect to Paperless"))
                     .font(.title.weight(.semibold))
-                Text("Gib die Adresse deines Paperless-ngx-Servers ein.")
+                Text(L("Gib die Adresse deines Paperless-ngx-Servers ein.", "Enter the address of your Paperless-ngx server."))
                     .foregroundStyle(.secondary)
             }
 
             Form {
                 TextField("Server", text: $server, prompt: Text("https://paperless.example.com"))
                     .textContentType(.URL)
-                Picker("Anmeldung", selection: $method) {
-                    ForEach(Method.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L("Anmeldung", "Sign in with"), selection: $method) {
+                    ForEach(Method.allCases) { Text($0.label).tag($0) }
                 }
                 if method == .password {
-                    TextField("Benutzername", text: $username)
+                    TextField(L("Benutzername", "Username"), text: $username)
                         .textContentType(.username)
-                    SecureField("Passwort", text: $password)
+                    SecureField(L("Passwort", "Password"), text: $password)
                         .textContentType(.password)
                 } else {
-                    SecureField("API-Token", text: $token)
+                    SecureField(L("API-Token", "API token"), text: $token)
                 }
             }
             .formStyle(.grouped)
@@ -58,13 +75,13 @@ struct LoginView: View {
 
             HStack {
                 if isWorking { ProgressView().controlSize(.small) }
-                Button("Verbinden", action: connect)
+                Button(L("Verbinden", "Connect"), action: connect)
                     .keyboardShortcut(.defaultAction)
                     .controlSize(.large)
                     .disabled(isWorking || !canConnect)
             }
 
-            Text("Das API-Token wird sicher im macOS-Schlüsselbund gespeichert.")
+            Text(L("Das API-Token wird sicher im macOS-Schlüsselbund gespeichert.", "The API token is stored securely in the macOS keychain."))
                 .font(.footnote)
                 .foregroundStyle(.tertiary)
         }

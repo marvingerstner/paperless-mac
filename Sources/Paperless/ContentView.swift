@@ -24,13 +24,14 @@ struct ContentView: View {
                     .id(doc.id)
             } else {
                 ContentUnavailableView(
-                    "Kein Dokument ausgewählt",
+                    L("Kein Dokument ausgewählt", "No Document Selected"),
                     systemImage: "doc.text.magnifyingglass",
-                    description: Text("Suche oben rechts (⌘F) und wähle ein Dokument aus.\nMit \(GlobalHotKey.displayString) springst du von überall direkt in die Suche.")
+                    description: Text(L("Suche oben rechts (⌘F) und wähle ein Dokument aus.\nMit \(GlobalHotKey.displayString) springst du von überall direkt in die Suche.",
+                                       "Search at the top right (⌘F) and pick a document.\nPress \(GlobalHotKey.displayString) anywhere to jump straight into the search."))
                 )
             }
         }
-        .searchable(text: $search.text, placement: .toolbar, prompt: "Dokumente durchsuchen")
+        .searchable(text: $search.text, placement: .toolbar, prompt: L("Dokumente durchsuchen", "Search documents"))
         .searchFocused($searchFocused)
         .onSubmit(of: .search) {
             search.submit()
@@ -41,9 +42,9 @@ struct ContentView: View {
                 Button {
                     app.showImporter = true
                 } label: {
-                    Label("Dokumente hinzufügen", systemImage: "plus")
+                    Label(L("Dokumente hinzufügen", "Add Documents"), systemImage: "plus")
                 }
-                .help("Dokumente hinzufügen (⌘O) – oder Dateien ins Fenster ziehen")
+                .help(L("Dokumente hinzufügen (⌘O) – oder Dateien ins Fenster ziehen", "Add documents (⌘O), or drop files onto the window"))
             }
         }
         .fileImporter(
@@ -83,7 +84,7 @@ private struct DropOverlay: View {
             VStack(spacing: 10) {
                 Image(systemName: "tray.and.arrow.down.fill")
                     .font(.system(size: 44))
-                Text("Loslassen, um zu Paperless hinzuzufügen")
+                Text(L("Loslassen, um zu Paperless hinzuzufügen", "Drop to add to Paperless"))
                     .font(.title3.weight(.semibold))
             }
             .foregroundStyle(.green)
